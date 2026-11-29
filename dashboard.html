@@ -1,0 +1,941 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Women's Safety Data Analysis Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:#f0f2f5;color:#1f2328;font-size:14px;line-height:1.6}
+header{background:linear-gradient(135deg,#1a3a5c 0%,#2e6fad 100%);color:#fff;padding:28px 32px}
+header h1{font-size:22px;font-weight:700;letter-spacing:.3px}
+header p{font-size:13px;opacity:.85;margin-top:4px}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border-radius:12px;padding:2px 10px;font-size:11px;margin-left:8px}
+.container{max-width:1200px;margin:0 auto;padding:24px 20px}
+.kpi-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:28px}
+.kpi{background:#fff;border-radius:10px;padding:16px 12px;text-align:center;border:1px solid #e5e7eb;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.kpi .val{font-size:26px;font-weight:700;color:#1a3a5c;line-height:1.1}
+.kpi .lbl{font-size:11px;color:#57606a;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.kpi .sub{font-size:10px;color:#8b949e;margin-top:2px}
+.filter-bar{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px 18px;margin-bottom:24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.filter-bar label{font-size:12px;font-weight:600;color:#57606a;margin-right:4px}
+.filter-bar select{font-size:12px;padding:4px 8px;border:1px solid #d0d7de;border-radius:6px;background:#fff;color:#1f2328}
+.filter-bar .reset-btn{margin-left:auto;padding:5px 14px;background:#2e6fad;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer}
+.filter-bar .reset-btn:hover{background:#1a3a5c}
+.section{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:22px 24px;margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.section-title{font-size:15px;font-weight:700;color:#1a3a5c;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.section-num{background:#1a3a5c;color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.section-sub{font-size:12px;color:#57606a;margin-bottom:16px}
+.chart-wrap{position:relative;height:300px;width:100%}
+.chart-wrap-tall{position:relative;height:380px;width:100%}
+.chart-wrap-sm{position:relative;height:220px;width:100%}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.inner-card{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:8px;padding:14px}
+.inner-card h4{font-size:12px;font-weight:700;color:#1a3a5c;margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px}
+.sql-toggle{cursor:pointer;font-size:11px;color:#2e6fad;margin-top:10px;display:inline-block;text-decoration:underline}
+.sql-block{display:none;background:#1f2328;color:#c9d1d9;border-radius:8px;padding:12px 14px;font-family:"Consolas","Courier New",monospace;font-size:11px;line-height:1.6;margin-top:8px;white-space:pre-wrap;word-break:break-word}
+.sql-block.show{display:block}
+.kw{color:#ff7b72}.fn{color:#79c0ff}.str{color:#a5d6ff}.cmt{color:#8b949e}
+.data-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.data-table th{background:#1a3a5c;color:#fff;padding:7px 10px;text-align:left;font-weight:600}
+.data-table td{padding:6px 10px;border-bottom:1px solid #e5e7eb}
+.data-table tr:nth-child(even) td{background:#f7f8fa}
+.data-table tr:hover td{background:#eaf4ff}
+.tag-suf{background:#d1fae5;color:#065f46;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.tag-mod{background:#fef3c7;color:#92400e;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.tag-ins{background:#fee2e2;color:#991b1b;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.tag-fast{background:#d1fae5;color:#065f46;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.tag-slow{background:#fee2e2;color:#991b1b;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.insight-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
+.insight-card{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:8px;padding:12px;border-left:3px solid #2e6fad}
+.insight-card h5{font-size:11px;font-weight:700;color:#1a3a5c;margin-bottom:4px}
+.insight-card p{font-size:11px;color:#57606a}
+.prog-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.prog-label{width:130px;font-size:11px;color:#57606a;flex-shrink:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.prog-track{flex:1;background:#e5e7eb;border-radius:4px;height:10px;overflow:hidden}
+.prog-fill{height:10px;border-radius:4px;transition:width .4s}
+.prog-val{width:40px;text-align:right;font-size:11px;font-weight:600;color:#1f2328}
+.pred-box{background:#eaf4ff;border:1px solid #b6d9f7;border-radius:8px;padding:14px 16px;margin-top:12px}
+.pred-box h4{font-size:12px;font-weight:700;color:#1a3a5c;margin-bottom:6px}
+.pred-row{display:flex;gap:16px;flex-wrap:wrap}
+.pred-item{text-align:center;min-width:80px}
+.pred-item .py{font-size:12px;color:#57606a}
+.pred-item .pv{font-size:20px;font-weight:700;color:#2e6fad}
+.pred-item .pt{font-size:10px;color:#8b949e}
+footer{text-align:center;font-size:12px;color:#8b949e;padding:20px 0;border-top:1px solid #e5e7eb;margin-top:8px}
+@media(max-width:900px){.kpi-strip{grid-template-columns:repeat(3,1fr)}.two-col,.three-col{grid-template-columns:1fr}.insight-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.kpi-strip{grid-template-columns:repeat(2,1fr)}.insight-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#128737;&#65039; Women's Safety Data Analysis Dashboard
+    <span class="badge">Academic Project</span>
+    <span class="badge">2021&ndash;2025</span>
+  </h1>
+  <p>Dataset: 100 district-year records &middot; 20 Indian states &middot; 22 columns &middot; Synthetic data for academic practice &middot; Analysed using SQL (sqlite3) + Python</p>
+</header>
+
+<div class="container">
+
+<!-- KPI STRIP -->
+<div class="kpi-strip">
+  <div class="kpi"><div class="val">100</div><div class="lbl">Records Analyzed</div><div class="sub">20 districts &times; 5 years</div></div>
+  <div class="kpi"><div class="val">20</div><div class="lbl">States Covered</div><div class="sub">Urban, Semi-Urban, Rural</div></div>
+  <div class="kpi"><div class="val" style="color:#27ae60">+58.3%</div><div class="lbl">Safety Improvement</div><div class="sub">2021 &#8594; 2025</div></div>
+  <div class="kpi"><div class="val">57.8%</div><div class="lbl">Avg Satisfaction</div><div class="sub">Public Safety Rating</div></div>
+  <div class="kpi"><div class="val">31.97</div><div class="lbl">Avg Response (min)</div><div class="sub">Police response time</div></div>
+  <div class="kpi"><div class="val">63.2%</div><div class="lbl">Complaint Resolution</div><div class="sub">Resolved within 30 days</div></div>
+</div>
+
+<!-- FILTERS -->
+<div class="filter-bar">
+  <span style="font-size:12px;font-weight:700;color:#1a3a5c;">Filters:</span>
+  <div>
+    <label for="f-year">Year:</label>
+    <select id="f-year" onchange="applyFilters()">
+      <option value="all">All Years</option>
+      <option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option>
+    </select>
+  </div>
+  <div>
+    <label for="f-state">State:</label>
+    <select id="f-state" onchange="applyFilters()">
+      <option value="all">All States</option>
+      <option>Andhra Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option>
+      <option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option>
+      <option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option>
+      <option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Tamil Nadu</option>
+      <option>Telangana</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option>
+    </select>
+  </div>
+  <div>
+    <label for="f-area">Area Type:</label>
+    <select id="f-area" onchange="applyFilters()">
+      <option value="all">All Area Types</option>
+      <option>Urban</option><option>Semi-Urban</option><option>Rural</option>
+    </select>
+  </div>
+  <button class="reset-btn" onclick="resetFilters()">Reset Filters</button>
+</div>
+
+<!-- ANALYSIS 1 -->
+<div class="section" id="sec-1">
+  <div class="section-title"><span class="section-num">1</span> Year-wise Safety Improvement Analysis</div>
+  <div class="section-sub">How women's safety metrics evolved from 2021 to 2025, with Linear Regression predictions for 2026&ndash;2028.</div>
+  <div class="two-col">
+    <div class="inner-card">
+      <h4>Safety Score Trend + Forecast</h4>
+      <div class="chart-wrap"><canvas id="c1a"></canvas></div>
+    </div>
+    <div class="inner-card">
+      <h4>Key Indicators by Year</h4>
+      <div class="chart-wrap"><canvas id="c1b"></canvas></div>
+    </div>
+  </div>
+  <div class="pred-box">
+    <h4>Linear Regression Predictions (Scikit-learn)</h4>
+    <div class="pred-row">
+      <div class="pred-item"><div class="py">2026 (Predicted)</div><div class="pv">71.82%</div><div class="pt">Safety Score</div></div>
+      <div class="pred-item"><div class="py">2027 (Predicted)</div><div class="pv">77.89%</div><div class="pt">Safety Score</div></div>
+      <div class="pred-item"><div class="py">2028 (Predicted)</div><div class="pv">83.96%</div><div class="pt">Safety Score</div></div>
+      <div class="pred-item"><div class="py">2021&rarr;2025 Growth</div><div class="pv" style="color:#27ae60">+58.3%</div><div class="pt">Actual Improvement</div></div>
+      <div class="pred-item"><div class="py">Best YoY Jump</div><div class="pv">+6.22%</div><div class="pt">In 2024</div></div>
+    </div>
+  </div>
+  <span class="sql-toggle" onclick="toggleSQL('sql1')">&#9658; Show SQL Query</span>
+  <div class="sql-block" id="sql1"><span class="cmt">-- Year-wise safety averages + YoY change using LAG window function</span>
+<span class="kw">SELECT</span>
+  Year,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Yearly_Safety_Improvement_Score_Pct), 2)   <span class="kw">AS</span> Avg_Safety_Score,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Women_Helpline_Awareness_Pct), 2)          <span class="kw">AS</span> Avg_Helpline_Awareness,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Street_Lighting_Coverage_Pct), 2)          <span class="kw">AS</span> Avg_Street_Lighting,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(CCTV_Coverage_Pct), 2)                     <span class="kw">AS</span> Avg_CCTV,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Complaints_Resolved_Within_30_Days_Pct),2) <span class="kw">AS</span> Avg_Complaint_Resolution
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> Year <span class="kw">ORDER BY</span> Year;
+
+<span class="cmt">-- YoY change using LAG window function</span>
+<span class="kw">SELECT</span> Year,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Yearly_Safety_Improvement_Score_Pct), 2) <span class="kw">AS</span> Avg_Score,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Yearly_Safety_Improvement_Score_Pct) -
+    <span class="fn">LAG</span>(<span class="fn">AVG</span>(Yearly_Safety_Improvement_Score_Pct)) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> Year), 2) <span class="kw">AS</span> YoY_Change
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> Year <span class="kw">ORDER BY</span> Year;</div>
+  <table class="data-table" style="margin-top:14px">
+    <tr><th>Year</th><th>Avg Safety Score</th><th>YoY Change</th><th>Helpline Awareness</th><th>Street Lighting</th><th>CCTV Coverage</th><th>Complaint Res.</th></tr>
+    <tr><td>2021</td><td>41.59%</td><td>&#8212;</td><td>41.30%</td><td>46.87%</td><td>25.12%</td><td>51.51%</td></tr>
+    <tr><td>2022</td><td>47.52%</td><td style="color:#27ae60">+5.93%</td><td>47.14%</td><td>52.64%</td><td>33.10%</td><td>56.84%</td></tr>
+    <tr><td>2023</td><td>53.45%</td><td style="color:#27ae60">+5.94%</td><td>53.61%</td><td>58.72%</td><td>40.82%</td><td>63.29%</td></tr>
+    <tr><td>2024</td><td>59.68%</td><td style="color:#27ae60">+6.22% &#9733;</td><td>61.85%</td><td>65.34%</td><td>47.27%</td><td>68.50%</td></tr>
+    <tr><td>2025</td><td>65.85%</td><td style="color:#27ae60">+6.17%</td><td>68.86%</td><td>70.27%</td><td>55.35%</td><td>75.75%</td></tr>
+  </table>
+</div>
+
+<!-- ANALYSIS 2 -->
+<div class="section" id="sec-2">
+  <div class="section-title"><span class="section-num">2</span> State-wise Women's Safety Comparison</div>
+  <div class="section-sub">Ranking of all 20 states by average safety score. Blue = above national average; Red = below average.</div>
+  <div class="two-col">
+    <div class="inner-card">
+      <h4>State Safety Score Rankings</h4>
+      <div class="chart-wrap-tall"><canvas id="c2a"></canvas></div>
+    </div>
+    <div class="inner-card">
+      <h4>Multi-metric State Comparison (Top &amp; Bottom 7)</h4>
+      <div class="chart-wrap-tall"><canvas id="c2b"></canvas></div>
+    </div>
+  </div>
+  <span class="sql-toggle" onclick="toggleSQL('sql2')">&#9658; Show SQL Query</span>
+  <div class="sql-block" id="sql2"><span class="cmt">-- State-wise ranking with RANK() window function</span>
+<span class="kw">SELECT</span>
+  State,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> Records,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Yearly_Safety_Improvement_Score_Pct), 2)    <span class="kw">AS</span> Avg_Safety_Score,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Public_Safety_Satisfaction_Pct), 2)         <span class="kw">AS</span> Avg_Satisfaction,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Complaints_Resolved_Within_30_Days_Pct), 2) <span class="kw">AS</span> Avg_Complaint_Res,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Average_Police_Response_Minutes), 2)        <span class="kw">AS</span> Avg_Response_Min,
+  <span class="fn">RANK</span>() <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> <span class="fn">AVG</span>(Yearly_Safety_Improvement_Score_Pct) <span class="kw">DESC</span>) <span class="kw">AS</span> Safety_Rank
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> State
+<span class="kw">ORDER BY</span> Avg_Safety_Score <span class="kw">DESC</span>;</div>
+  <table class="data-table" style="margin-top:14px" id="state-table">
+    <tr><th>Rank</th><th>State</th><th>Avg Safety Score</th><th>Avg Satisfaction</th><th>Complaint Res.</th><th>Avg Response (min)</th><th>CCTV%</th><th>Street Lighting%</th></tr>
+    <tr><td>1</td><td>Bihar</td><td>57.70%</td><td>56.74%</td><td>64.56%</td><td>26.00</td><td>51.58%</td><td>48.22%</td></tr>
+    <tr><td>2</td><td>West Bengal</td><td>55.88%</td><td>60.20%</td><td>62.16%</td><td>22.06</td><td>32.22%</td><td>62.20%</td></tr>
+    <tr><td>3</td><td>Andhra Pradesh</td><td>54.84%</td><td>56.46%</td><td>55.46%</td><td>28.38</td><td>29.28%</td><td>64.92%</td></tr>
+    <tr><td>4</td><td>Punjab</td><td>54.76%</td><td>62.52%</td><td>69.36%</td><td>43.60</td><td>48.38%</td><td>66.02%</td></tr>
+    <tr><td>5</td><td>Himachal Pradesh</td><td>54.30%</td><td>59.76%</td><td>56.32%</td><td>24.88</td><td>38.48%</td><td>73.04%</td></tr>
+    <tr><td>6</td><td>Kerala</td><td>54.26%</td><td>61.34%</td><td>68.96%</td><td>37.90</td><td>45.78%</td><td>53.74%</td></tr>
+    <tr><td>7</td><td>Jharkhand</td><td>54.26%</td><td>51.88%</td><td>73.00%</td><td>28.50</td><td>41.24%</td><td>56.68%</td></tr>
+    <tr><td>8</td><td>Maharashtra</td><td>54.22%</td><td>61.10%</td><td>71.04%</td><td>30.30</td><td>29.88%</td><td>50.70%</td></tr>
+    <tr><td>9</td><td>Haryana</td><td>53.94%</td><td>50.96%</td><td>72.44%</td><td>38.92</td><td>50.98%</td><td>56.02%</td></tr>
+    <tr><td>10</td><td>Rajasthan</td><td>53.86%</td><td>62.74%</td><td>54.54%</td><td>30.98</td><td>36.76%</td><td>65.38%</td></tr>
+    <tr><td>11</td><td>Uttar Pradesh</td><td>53.60%</td><td>49.66%</td><td>58.96%</td><td>40.88</td><td>53.00%</td><td>55.38%</td></tr>
+    <tr><td>12</td><td>Odisha</td><td>53.46%</td><td>51.82%</td><td>65.22%</td><td>18.40</td><td>39.84%</td><td>47.58%</td></tr>
+    <tr><td>13</td><td>Uttarakhand</td><td>53.44%</td><td>66.88%</td><td>55.92%</td><td>35.58</td><td>47.82%</td><td>51.48%</td></tr>
+    <tr><td>14</td><td>Assam</td><td>53.22%</td><td>59.76%</td><td>57.86%</td><td>37.08</td><td>30.88%</td><td>72.92%</td></tr>
+    <tr><td>15</td><td>Tamil Nadu</td><td>52.94%</td><td>60.68%</td><td>68.12%</td><td>29.86</td><td>39.04%</td><td>51.24%</td></tr>
+    <tr><td>15</td><td>Chhattisgarh</td><td>52.94%</td><td>49.50%</td><td>58.94%</td><td>34.58</td><td>46.90%</td><td>63.38%</td></tr>
+    <tr><td>17</td><td>Karnataka</td><td>52.24%</td><td>67.92%</td><td>67.88%</td><td>40.44</td><td>39.98%</td><td>52.12%</td></tr>
+    <tr><td>18</td><td>Gujarat</td><td>51.38%</td><td>53.38%</td><td>53.74%</td><td>25.64</td><td>33.36%</td><td>58.56%</td></tr>
+    <tr><td>19</td><td>Telangana</td><td>51.18%</td><td>63.62%</td><td>67.00%</td><td>34.30</td><td>31.14%</td><td>59.36%</td></tr>
+    <tr><td>20</td><td>Madhya Pradesh</td><td>49.96%</td><td>49.12%</td><td>62.00%</td><td>31.16</td><td>40.10%</td><td>66.38%</td></tr>
+  </table>
+</div>
+
+<!-- ANALYSIS 3 -->
+<div class="section" id="sec-3">
+  <div class="section-title"><span class="section-num">3</span> Safety Infrastructure Analysis</div>
+  <div class="section-sub">CCTV, street lighting, emergency access, and transport availability across years and states.</div>
+  <div class="two-col">
+    <div class="inner-card">
+      <h4>Infrastructure Growth by Year</h4>
+      <div class="chart-wrap"><canvas id="c3a"></canvas></div>
+    </div>
+    <div class="inner-card">
+      <h4>Infrastructure Status Distribution</h4>
+      <div class="chart-wrap"><canvas id="c3b"></canvas></div>
+    </div>
+  </div>
+  <div style="margin-top:14px">
+    <div class="inner-card">
+      <h4>State-wise CCTV Coverage</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-top:8px" id="cctv-progress"></div>
+    </div>
+  </div>
+  <span class="sql-toggle" onclick="toggleSQL('sql3')">&#9658; Show SQL Query</span>
+  <div class="sql-block" id="sql3"><span class="cmt">-- Infrastructure status per state using CASE WHEN</span>
+<span class="kw">SELECT</span>
+  State,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(CCTV_Coverage_Pct), 2)                            <span class="kw">AS</span> Avg_CCTV,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Street_Lighting_Coverage_Pct), 2)               <span class="kw">AS</span> Avg_Lighting,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Women_Help_Desks_Count), 2)                     <span class="kw">AS</span> Avg_HelpDesks,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Safe_Public_Transport_Availability_Pct), 2)    <span class="kw">AS</span> Avg_Transport,
+  <span class="kw">CASE</span>
+    <span class="kw">WHEN</span> <span class="fn">AVG</span>(CCTV_Coverage_Pct) >= 45
+     <span class="kw">AND</span> <span class="fn">AVG</span>(Street_Lighting_Coverage_Pct) >= 60 <span class="kw">THEN</span> <span class="str">'Sufficient'</span>
+    <span class="kw">WHEN</span> <span class="fn">AVG</span>(CCTV_Coverage_Pct) >= 30
+     <span class="kw">AND</span> <span class="fn">AVG</span>(Street_Lighting_Coverage_Pct) >= 50 <span class="kw">THEN</span> <span class="str">'Moderate'</span>
+    <span class="kw">ELSE</span> <span class="str">'Insufficient'</span>
+  <span class="kw">END AS</span> Infrastructure_Status
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> State
+<span class="kw">ORDER BY</span> Avg_CCTV <span class="kw">DESC</span>;
+
+<span class="cmt">-- Year-wise infrastructure growth</span>
+<span class="kw">SELECT</span> Year,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(CCTV_Coverage_Pct), 2)                       <span class="kw">AS</span> Avg_CCTV,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Street_Lighting_Coverage_Pct), 2)            <span class="kw">AS</span> Avg_Lighting,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Emergency_Help_Access_Pct), 2)               <span class="kw">AS</span> Avg_Emergency_Access,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Safe_Public_Transport_Availability_Pct), 2) <span class="kw">AS</span> Avg_Safe_Transport
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> Year <span class="kw">ORDER BY</span> Year;</div>
+  <table class="data-table" style="margin-top:14px">
+    <tr><th>State</th><th>CCTV%</th><th>Lighting%</th><th>Help Desks</th><th>Self Defence Pgms</th><th>Safe Transport%</th><th>Status</th></tr>
+    <tr><td>Uttar Pradesh</td><td>53.00%</td><td>55.38%</td><td>5.6</td><td>9.4</td><td>58.34%</td><td><span class="tag-mod">Moderate</span></td></tr>
+    <tr><td>Bihar</td><td>51.58%</td><td>48.22%</td><td>3.6</td><td>5.6</td><td>59.58%</td><td><span class="tag-ins">Insufficient</span></td></tr>
+    <tr><td>Haryana</td><td>50.98%</td><td>56.02%</td><td>3.6</td><td>10.4</td><td>52.26%</td><td><span class="tag-mod">Moderate</span></td></tr>
+    <tr><td>Punjab</td><td>48.38%</td><td>66.02%</td><td>5.6</td><td>7.6</td><td>51.96%</td><td><span class="tag-suf">Sufficient</span></td></tr>
+    <tr><td>Chhattisgarh</td><td>46.90%</td><td>63.38%</td><td>5.6</td><td>8.8</td><td>40.62%</td><td><span class="tag-suf">Sufficient</span></td></tr>
+    <tr><td>Himachal Pradesh</td><td>38.48%</td><td>73.04%</td><td>2.6</td><td>7.2</td><td>38.94%</td><td><span class="tag-mod">Moderate</span></td></tr>
+    <tr><td>Assam</td><td>30.88%</td><td>72.92%</td><td>2.6</td><td>9.8</td><td>61.94%</td><td><span class="tag-mod">Moderate</span></td></tr>
+    <tr><td>Maharashtra</td><td>29.88%</td><td>50.70%</td><td>4.6</td><td>10.8</td><td>53.42%</td><td><span class="tag-ins">Insufficient</span></td></tr>
+    <tr><td>Andhra Pradesh</td><td>29.28%</td><td>64.92%</td><td>5.6</td><td>9.8</td><td>60.38%</td><td><span class="tag-ins">Insufficient</span></td></tr>
+    <tr><td>Odisha</td><td>39.84%</td><td>47.58%</td><td>3.6</td><td>9.4</td><td>42.66%</td><td><span class="tag-ins">Insufficient</span></td></tr>
+  </table>
+</div>
+
+<!-- ANALYSIS 4 -->
+<div class="section" id="sec-4">
+  <div class="section-title"><span class="section-num">4</span> Urban vs Rural Safety Analysis</div>
+  <div class="section-sub">Safety infrastructure comparison across Urban, Semi-Urban, and Rural area types.</div>
+  <div class="two-col">
+    <div class="inner-card">
+      <h4>Safety Metrics by Area Type</h4>
+      <div class="chart-wrap"><canvas id="c4a"></canvas></div>
+    </div>
+    <div class="inner-card">
+      <h4>Safety Score Trend by Area Type</h4>
+      <div class="chart-wrap"><canvas id="c4b"></canvas></div>
+    </div>
+  </div>
+  <div class="three-col" style="margin-top:14px">
+    <div class="inner-card" style="border-top:3px solid #1a3a5c">
+      <h4>Urban (35 records)</h4>
+      <div style="font-size:12px;line-height:2.2">
+        <div>Avg Safety Score: <strong>54.10%</strong></div>
+        <div>CCTV Coverage: <strong>42.25%</strong></div>
+        <div>Street Lighting: <strong>58.20%</strong></div>
+        <div>Safe Transport: <strong>55.88%</strong></div>
+        <div>Response Time: <strong>30.65 min</strong></div>
+        <div>Satisfaction: <strong>55.38%</strong></div>
+      </div>
+    </div>
+    <div class="inner-card" style="border-top:3px solid #2e6fad">
+      <h4>Semi-Urban (35 records)</h4>
+      <div style="font-size:12px;line-height:2.2">
+        <div>Avg Safety Score: <strong>53.95%</strong></div>
+        <div>CCTV Coverage: <strong>40.48%</strong></div>
+        <div>Street Lighting: <strong>59.27%</strong></div>
+        <div>Safe Transport: <strong>48.43%</strong></div>
+        <div>Response Time: <strong>33.27 min</strong></div>
+        <div>Satisfaction: <strong>61.31%</strong></div>
+      </div>
+    </div>
+    <div class="inner-card" style="border-top:3px solid #e67e22">
+      <h4>Rural (30 records)</h4>
+      <div style="font-size:12px;line-height:2.2">
+        <div>Avg Safety Score: <strong>52.67%</strong></div>
+        <div>CCTV Coverage: <strong>37.93%</strong></div>
+        <div>Street Lighting: <strong>58.85%</strong></div>
+        <div>Safe Transport: <strong>47.63%</strong></div>
+        <div>Response Time: <strong>31.99 min</strong></div>
+        <div>Satisfaction: <strong>56.54%</strong></div>
+      </div>
+    </div>
+  </div>
+  <span class="sql-toggle" onclick="toggleSQL('sql4')">&#9658; Show SQL Query</span>
+  <div class="sql-block" id="sql4"><span class="cmt">-- Urban vs Rural vs Semi-Urban full comparison</span>
+<span class="kw">SELECT</span>
+  Area_Type,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> Records,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Yearly_Safety_Improvement_Score_Pct), 2)       <span class="kw">AS</span> Avg_Safety_Score,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(CCTV_Coverage_Pct), 2)                           <span class="kw">AS</span> Avg_CCTV,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Street_Lighting_Coverage_Pct), 2)                <span class="kw">AS</span> Avg_Lighting,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Average_Police_Response_Minutes), 2)             <span class="kw">AS</span> Avg_Response,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Safe_Public_Transport_Availability_Pct), 2)     <span class="kw">AS</span> Avg_Transport,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Public_Safety_Satisfaction_Pct), 2)             <span class="kw">AS</span> Avg_Satisfaction
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> Area_Type
+<span class="kw">ORDER BY</span> Avg_Safety_Score <span class="kw">DESC</span>;
+
+<span class="cmt">-- Year-wise area-type trend</span>
+<span class="kw">SELECT</span> Year, Area_Type,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Yearly_Safety_Improvement_Score_Pct), 2) <span class="kw">AS</span> Avg_Score
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> Year, Area_Type
+<span class="kw">ORDER BY</span> Year, Area_Type;</div>
+</div>
+
+<!-- ANALYSIS 5 -->
+<div class="section" id="sec-5">
+  <div class="section-title"><span class="section-num">5</span> Public Safety Satisfaction Analysis</div>
+  <div class="section-sub">Distribution of satisfaction: Highly Satisfied (&ge;65%), Moderate (45&ndash;65%), Dissatisfied (&lt;45%).</div>
+  <div class="three-col">
+    <div class="inner-card">
+      <h4>Overall Satisfaction Distribution</h4>
+      <div class="chart-wrap-sm"><canvas id="c5a"></canvas></div>
+    </div>
+    <div class="inner-card">
+      <h4>Satisfaction Tier by Year</h4>
+      <div class="chart-wrap-sm"><canvas id="c5b"></canvas></div>
+    </div>
+    <div class="inner-card">
+      <h4>Avg Satisfaction Trend</h4>
+      <div class="chart-wrap-sm"><canvas id="c5c"></canvas></div>
+    </div>
+  </div>
+  <div style="margin-top:14px">
+    <div class="inner-card">
+      <h4>State-wise Public Satisfaction</h4>
+      <div class="chart-wrap" style="height:270px"><canvas id="c5d"></canvas></div>
+    </div>
+  </div>
+  <span class="sql-toggle" onclick="toggleSQL('sql5')">&#9658; Show SQL Query</span>
+  <div class="sql-block" id="sql5"><span class="cmt">-- Year-wise satisfaction tiers using CASE + percentages</span>
+<span class="kw">SELECT</span>
+  Year,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Public_Safety_Satisfaction_Pct), 2) <span class="kw">AS</span> Avg_Satisfaction,
+  <span class="fn">ROUND</span>(100.0 * <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Public_Safety_Satisfaction_Pct >= 65
+                            <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) / <span class="fn">COUNT</span>(*), 2) <span class="kw">AS</span> Highly_Satisfied_Pct,
+  <span class="fn">ROUND</span>(100.0 * <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Public_Safety_Satisfaction_Pct >= 45
+                       <span class="kw">AND</span> Public_Safety_Satisfaction_Pct &lt; 65
+                            <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) / <span class="fn">COUNT</span>(*), 2) <span class="kw">AS</span> Moderate_Pct,
+  <span class="fn">ROUND</span>(100.0 * <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Public_Safety_Satisfaction_Pct &lt; 45
+                            <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) / <span class="fn">COUNT</span>(*), 2) <span class="kw">AS</span> Dissatisfied_Pct
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> Year <span class="kw">ORDER BY</span> Year;</div>
+  <table class="data-table" style="margin-top:14px">
+    <tr><th>Year</th><th>Avg Satisfaction</th><th>Highly Satisfied (%districts)</th><th>Moderately Satisfied (%)</th><th>Dissatisfied (%)</th></tr>
+    <tr><td>2021</td><td>48.08%</td><td>0%</td><td>60%</td><td style="color:#c0392b">40%</td></tr>
+    <tr><td>2022</td><td>52.69%</td><td>0%</td><td>90%</td><td style="color:#c0392b">10%</td></tr>
+    <tr><td>2023</td><td>57.02%</td><td>10%</td><td>90%</td><td>0%</td></tr>
+    <tr><td>2024</td><td>63.06%</td><td>45%</td><td>55%</td><td>0%</td></tr>
+    <tr><td>2025</td><td>68.17%</td><td style="color:#27ae60">65%</td><td>35%</td><td>0%</td></tr>
+  </table>
+</div>
+
+<!-- ANALYSIS 6 -->
+<div class="section" id="sec-6">
+  <div class="section-title"><span class="section-num">6</span> Police Response &amp; Complaint Resolution Analysis</div>
+  <div class="section-sub">Response time and complaint resolution trends 2021&ndash;2025 across states and area types.</div>
+  <div class="two-col">
+    <div class="inner-card">
+      <h4>Response Time &amp; Resolution — Year-wise</h4>
+      <div class="chart-wrap"><canvas id="c6a"></canvas></div>
+    </div>
+    <div class="inner-card">
+      <h4>State-wise Police Response Time</h4>
+      <div class="chart-wrap"><canvas id="c6b"></canvas></div>
+    </div>
+  </div>
+  <div style="margin-top:14px">
+    <div class="inner-card">
+      <h4>State-wise Police Performance</h4>
+      <table class="data-table">
+        <tr><th>State</th><th>Avg Response (min)</th><th>Complaint Resolution%</th><th>Avg Patrols/wk</th><th>Category</th></tr>
+        <tr><td>Odisha</td><td>18.40</td><td>65.22%</td><td>13.0</td><td><span class="tag-fast">Fast (&le;25)</span></td></tr>
+        <tr><td>West Bengal</td><td>22.06</td><td>62.16%</td><td>16.6</td><td><span class="tag-fast">Fast (&le;25)</span></td></tr>
+        <tr><td>Himachal Pradesh</td><td>24.88</td><td>56.32%</td><td>16.6</td><td><span class="tag-fast">Fast (&le;25)</span></td></tr>
+        <tr><td>Gujarat</td><td>25.64</td><td>53.74%</td><td>14.6</td><td><span class="tag-mod">Moderate</span></td></tr>
+        <tr><td>Bihar</td><td>26.00</td><td>64.56%</td><td>17.2</td><td><span class="tag-mod">Moderate</span></td></tr>
+        <tr><td>Andhra Pradesh</td><td>28.38</td><td>55.46%</td><td>17.6</td><td><span class="tag-mod">Moderate</span></td></tr>
+        <tr><td>Jharkhand</td><td>28.50</td><td>73.00% &#9733;</td><td>20.4</td><td><span class="tag-mod">Moderate</span></td></tr>
+        <tr><td>Tamil Nadu</td><td>29.86</td><td>68.12%</td><td>14.8</td><td><span class="tag-mod">Moderate</span></td></tr>
+        <tr><td>Maharashtra</td><td>30.30</td><td>71.04%</td><td>17.0</td><td><span class="tag-mod">Moderate</span></td></tr>
+        <tr><td>Haryana</td><td>38.92</td><td>72.44%</td><td>18.6</td><td><span class="tag-slow">Slow (&gt;35)</span></td></tr>
+        <tr><td>Karnataka</td><td>40.44</td><td>67.88%</td><td>15.4</td><td><span class="tag-slow">Slow (&gt;35)</span></td></tr>
+        <tr><td>Uttar Pradesh</td><td>40.88</td><td>58.96%</td><td>13.4</td><td><span class="tag-slow">Slow (&gt;35)</span></td></tr>
+        <tr><td>Punjab</td><td>43.60</td><td>69.36%</td><td>14.0</td><td><span class="tag-slow">Slow (&gt;35)</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <span class="sql-toggle" onclick="toggleSQL('sql6')">&#9658; Show SQL Query</span>
+  <div class="sql-block" id="sql6"><span class="cmt">-- Year-wise police performance with MIN/MAX/AVG</span>
+<span class="kw">SELECT</span>
+  Year,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Average_Police_Response_Minutes), 2)         <span class="kw">AS</span> Avg_Response_Min,
+  <span class="fn">ROUND</span>(<span class="fn">MIN</span>(Average_Police_Response_Minutes), 2)         <span class="kw">AS</span> Min_Response,
+  <span class="fn">ROUND</span>(<span class="fn">MAX</span>(Average_Police_Response_Minutes), 2)         <span class="kw">AS</span> Max_Response,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Complaints_Resolved_Within_30_Days_Pct), 2)  <span class="kw">AS</span> Avg_Resolution_Pct
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> Year <span class="kw">ORDER BY</span> Year;
+
+<span class="cmt">-- State response category using CASE WHEN</span>
+<span class="kw">SELECT</span> State,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Average_Police_Response_Minutes), 2)        <span class="kw">AS</span> Avg_Response,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(Complaints_Resolved_Within_30_Days_Pct), 2) <span class="kw">AS</span> Resolution_Pct,
+  <span class="kw">CASE</span>
+    <span class="kw">WHEN</span> <span class="fn">AVG</span>(Average_Police_Response_Minutes) &lt;= 25 <span class="kw">THEN</span> <span class="str">'Fast (&lt;= 25 min)'</span>
+    <span class="kw">WHEN</span> <span class="fn">AVG</span>(Average_Police_Response_Minutes) &lt;= 35 <span class="kw">THEN</span> <span class="str">'Moderate (26-35 min)'</span>
+    <span class="kw">ELSE</span> <span class="str">'Slow (&gt; 35 min)'</span>
+  <span class="kw">END AS</span> Response_Category
+<span class="kw">FROM</span> women_safety
+<span class="kw">GROUP BY</span> State <span class="kw">ORDER BY</span> Avg_Response;</div>
+  <table class="data-table" style="margin-top:14px">
+    <tr><th>Year</th><th>Avg Response (min)</th><th>Min Response</th><th>Max Response</th><th>Complaint Resolution%</th></tr>
+    <tr><td>2021</td><td>36.73</td><td>23.4</td><td>47.6</td><td>51.51%</td></tr>
+    <tr><td>2022</td><td>34.50</td><td>20.3</td><td>46.2</td><td>56.84%</td></tr>
+    <tr><td>2023</td><td>31.86</td><td>19.4</td><td>44.6</td><td>63.29%</td></tr>
+    <tr><td>2024</td><td>29.62</td><td>15.6</td><td>42.9</td><td>68.50%</td></tr>
+    <tr><td>2025</td><td>27.14</td><td>13.3</td><td>37.6</td><td>75.75%</td></tr>
+  </table>
+</div>
+
+<!-- FINAL REPORT -->
+<div class="section" id="sec-report">
+  <div class="section-title"><span class="section-num" style="background:#27ae60">R</span> Final Report &amp; Conclusion</div>
+  <div class="section-sub">Key findings, five major insights, strengths, weaknesses, recommendations, and future predictions.</div>
+
+  <h4 style="font-size:13px;color:#1a3a5c;margin-bottom:10px">Five Major Insights</h4>
+  <div class="insight-grid">
+    <div class="insight-card">
+      <h5>1. Consistent +6%/Year Growth</h5>
+      <p>Safety scores grew ~6% every year from 41.6% (2021) to 65.9% (2025) &mdash; a 58.3% cumulative improvement showing strong policy momentum.</p>
+    </div>
+    <div class="insight-card">
+      <h5>2. CCTV: Fastest-Growing Infra</h5>
+      <p>CCTV coverage doubled from 25.1% (2021) to 55.4% (2025) &mdash; the highest percentage growth of any infrastructure metric in the dataset.</p>
+    </div>
+    <div class="insight-card">
+      <h5>3. Police Response Improving</h5>
+      <p>Average response time dropped from 36.7 min (2021) to 27.1 min (2025) &mdash; a 26% reduction. Odisha leads with just 18.4 min average.</p>
+    </div>
+    <div class="insight-card">
+      <h5>4. Rural&ndash;Urban Gap is Narrow</h5>
+      <p>Urban vs Rural safety score gap is only 1.4 points (54.1 vs 52.7). But Rural lacks transport access (47.6% vs Urban 55.9%).</p>
+    </div>
+    <div class="insight-card">
+      <h5>5. Satisfaction Jumped in 2024&ndash;25</h5>
+      <p>Districts with &ge;65% satisfaction jumped from 0% (2021&ndash;22) to 65% of districts (2025), driven by better helpline awareness &amp; campaigns.</p>
+    </div>
+  </div>
+
+  <div class="two-col" style="margin-top:16px">
+    <div class="inner-card">
+      <h4>Strengths</h4>
+      <ul style="font-size:12px;padding-left:16px;line-height:2;color:#374151">
+        <li>Steady, consistent year-on-year safety improvement</li>
+        <li>Strong growth in helpline awareness (41% &rarr; 69%)</li>
+        <li>CCTV and street lighting expanding rapidly</li>
+        <li>Complaint resolution improved from 51% to 76%</li>
+        <li>Police response time declining steadily every year</li>
+        <li>Self-defence programs and campaigns nearly tripled</li>
+      </ul>
+    </div>
+    <div class="inner-card">
+      <h4>Weaknesses &amp; Gaps</h4>
+      <ul style="font-size:12px;padding-left:16px;line-height:2;color:#374151">
+        <li>CCTV still below 55% even in 2025 &mdash; more coverage needed</li>
+        <li>Rural safe transport availability remains low (47.6%)</li>
+        <li>Punjab has highest response time (43.6 min)</li>
+        <li>Madhya Pradesh ranks last in overall safety (49.96%)</li>
+        <li>Bihar: high score but insufficient CCTV+Lighting infra</li>
+        <li>4 of 20 states still classified as Insufficient infrastructure</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="margin-top:14px">
+    <div class="inner-card">
+      <h4>State-wise &amp; Region-wise Recommendations</h4>
+      <table class="data-table">
+        <tr><th>State/Region</th><th>Priority Issue</th><th>Recommendation</th></tr>
+        <tr><td>Madhya Pradesh</td><td>Lowest Safety Score (49.96%)</td><td>Increase CCTV deployment, launch awareness campaigns, reduce police response lag</td></tr>
+        <tr><td>Telangana / Gujarat</td><td>Bottom 3 Safety Score</td><td>Expand helpline awareness programs, invest in safe public transport</td></tr>
+        <tr><td>Punjab</td><td>Slowest Police Response (43.6 min)</td><td>Add patrol vehicles, digitize complaint tracking, increase police patrol frequency</td></tr>
+        <tr><td>Rural Areas (All States)</td><td>Low transport access (47.6%)</td><td>Prioritize safe bus/transport corridors and emergency helpline access in villages</td></tr>
+        <tr><td>Bihar / Maharashtra / Andhra</td><td>Insufficient CCTV+Lighting</td><td>Smart city-style CCTV grids and dedicated street lighting upgrades needed</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="pred-box" style="margin-top:14px">
+    <h4>Future Predictions (Linear Regression &mdash; Scikit-learn)</h4>
+    <div style="font-size:12px;color:#374151;line-height:1.8;margin-top:8px">
+      <div>&#8226; At current growth rate (+6.1%/yr): <strong>2026 &rarr; 71.82%</strong>, <strong>2027 &rarr; 77.89%</strong>, <strong>2028 &rarr; 83.96%</strong></div>
+      <div>&#8226; CCTV coverage is on track to exceed <strong>65%</strong> by 2027 at current pace</div>
+      <div>&#8226; Police response time may drop below <strong>20 minutes</strong> nationally by 2028</div>
+      <div>&#8226; Complaint resolution rate could reach <strong>85%+</strong> by 2027</div>
+      <div style="color:#8b949e;margin-top:4px">Note: Predictions are based on synthetic academic data and linear extrapolation. Actual values depend on government policies and resource allocation.</div>
+    </div>
+  </div>
+
+  <div class="inner-card" style="margin-top:14px;border-left:4px solid #2e6fad">
+    <h4>Conclusion</h4>
+    <p style="font-size:12px;color:#374151;line-height:1.8;margin-top:6px">
+      The dataset covering <strong>100 district-year records across 20 Indian states (2021&ndash;2025)</strong> demonstrates a clear and consistent improvement in women's safety conditions. The composite safety score rose from <strong>41.59% to 65.85%</strong> &mdash; a <strong>58.3% cumulative improvement</strong> in five years. Infrastructure pillars such as CCTV, street lighting, and helpline awareness all showed substantial growth. Police response times are improving and complaint resolution is approaching 76%.
+    </p>
+    <p style="font-size:12px;color:#374151;line-height:1.8;margin-top:8px">
+      However, significant challenges remain: <strong>4 of 20 states</strong> still have insufficient infrastructure, rural transport access lags behind urban areas, and high-population states like Uttar Pradesh and Madhya Pradesh record below-average satisfaction. Sustained investment, targeted programs, and faster police deployment in lagging states are critical to achieving comprehensive women's safety across all regions.
+    </p>
+  </div>
+</div>
+
+<!-- DATA DICTIONARY -->
+<div class="section">
+  <div class="section-title"><span class="section-num" style="background:#57606a">D</span> Dataset Column Reference &amp; Data Cleaning</div>
+  <div class="section-sub">22 columns identified in Raw Data sheet. 199 missing values handled (note column dropped). 0 duplicates.</div>
+  <table class="data-table">
+    <tr><th>Column Name</th><th>Type</th><th>Description</th></tr>
+    <tr><td>Record_ID</td><td>str</td><td>Unique district-year identifier (e.g. WS-2021-DIST-01)</td></tr>
+    <tr><td>Year</td><td>int64</td><td>Year of record (2021&ndash;2025)</td></tr>
+    <tr><td>State</td><td>str</td><td>Indian state name (20 unique states)</td></tr>
+    <tr><td>District_Code</td><td>str</td><td>Anonymized district label (DIST-01 to DIST-20)</td></tr>
+    <tr><td>Area_Type</td><td>str</td><td>Urban / Semi-Urban / Rural</td></tr>
+    <tr><td>Estimated_Women_Population_18_59</td><td>int64</td><td>Illustrative female population (18&ndash;59 age group)</td></tr>
+    <tr><td>Reported_Safety_Incidents</td><td>int64</td><td>Reported incidents count (higher may also indicate better reporting culture)</td></tr>
+    <tr><td>Average_Police_Response_Minutes</td><td>float64</td><td>Avg emergency response time in minutes &mdash; lower is better</td></tr>
+    <tr><td>Women_Helpline_Awareness_Pct</td><td>float64</td><td>% of women aware of a women's helpline</td></tr>
+    <tr><td>Street_Lighting_Coverage_Pct</td><td>float64</td><td>% streets with functional lighting</td></tr>
+    <tr><td>CCTV_Coverage_Pct</td><td>float64</td><td>% public locations covered by CCTV</td></tr>
+    <tr><td>Police_Patrols_Per_Week</td><td>int64</td><td>Dedicated women safety patrols per week</td></tr>
+    <tr><td>Safe_Public_Transport_Availability_Pct</td><td>float64</td><td>% routes/stops with safety provisions</td></tr>
+    <tr><td>Women_Help_Desks_Count</td><td>int64</td><td>Number of active women's help desks</td></tr>
+    <tr><td>Self_Defence_Programs_Count</td><td>int64</td><td>Self-defence training programs conducted in the year</td></tr>
+    <tr><td>Safety_Awareness_Campaigns_Count</td><td>int64</td><td>Public awareness campaigns conducted</td></tr>
+    <tr><td>Complaints_Resolved_Within_30_Days_Pct</td><td>float64</td><td>% complaints resolved within 30 days</td></tr>
+    <tr><td>Public_Safety_Satisfaction_Pct</td><td>float64</td><td>% respondents satisfied with local safety support</td></tr>
+    <tr><td>Emergency_Help_Access_Pct</td><td>float64</td><td>% with access to emergency help</td></tr>
+    <tr><td>Yearly_Safety_Improvement_Score_Pct</td><td>float64</td><td>Composite safety improvement score (awareness, lighting, CCTV, patrol, transport, resolution, satisfaction, emergency access, response time)</td></tr>
+  </table>
+</div>
+
+</div><!-- /container -->
+
+<footer>
+  Women's Safety Data Analysis &middot; Academic Project &middot; SQL + Python &middot; 100 Records &middot; 20 States &middot; 2021&ndash;2025 &middot; Made with IBM Bob
+</footer>
+
+<script>
+// ─── Utility ──────────────────────────────────────────────────
+function el(id){return document.getElementById(id)}
+
+function toggleSQL(id){
+  var b=el(id);
+  b.classList.toggle('show');
+  var t=b.previousElementSibling;
+  t.textContent=b.classList.contains('show')?'▼ Hide SQL Query':'▶ Show SQL Query';
+}
+
+var C={
+  blue:'#1a3a5c',blue2:'#2e6fad',blue3:'#4ca1de',
+  green:'#27ae60',orange:'#e67e22',red:'#c0392b',
+  purple:'#8e44ad',teal:'#16a085',yellow:'#f39c12',
+  gray:'#8b949e',pred:'#c0392b'
+};
+var PAL=[C.blue,C.blue2,C.blue3,C.green,C.orange,C.red,C.purple,C.teal,C.yellow,'#3498db','#1abc9c','#9b59b6','#f1c40f','#2c3e50','#34495e','#e91e63','#00bcd4','#95a5a6','#e74c3c','#16a085'];
+
+function setupCanvas(id){
+  var c=el(id); if(!c) return null;
+  var w=c.parentElement.clientWidth||400,h=c.parentElement.clientHeight||280;
+  c.style.width=w+'px'; c.style.height=h+'px';
+  var r=window.devicePixelRatio||1;
+  c.width=Math.round(w*r); c.height=Math.round(h*r);
+  var ctx=c.getContext('2d'); ctx.scale(r,r);
+  ctx.W=w; ctx.H=h; return ctx;
+}
+
+function drawGrid(ctx,pl,pr,pt,pb,ymin,ymax,steps){
+  for(var i=0;i<=steps;i++){
+    var y=pt+(pb-pt)*i/steps;
+    ctx.save(); ctx.beginPath(); ctx.strokeStyle='#e5e7eb'; ctx.lineWidth=1;
+    ctx.moveTo(pl,y); ctx.lineTo(pr,y); ctx.stroke();
+    var v=ymax-(ymax-ymin)*i/steps;
+    ctx.fillStyle='#8b949e'; ctx.font='10px system-ui'; ctx.textAlign='right';
+    ctx.fillText(v.toFixed(0),pl-4,y+4); ctx.restore();
+  }
+}
+
+function lineChart(id,labels,datasets,opts){
+  var ctx=setupCanvas(id); if(!ctx) return;
+  opts=opts||{};
+  var W=ctx.W,H=ctx.H,pl=50,pr=W-20,pt=28,pb=H-40;
+  ctx.clearRect(0,0,W,H);
+  var allVals=[]; datasets.forEach(function(d){allVals=allVals.concat(d.data.filter(function(v){return v!==null}))});
+  var ymin=opts.ymin!==undefined?opts.ymin:Math.floor(Math.min.apply(null,allVals)*0.9);
+  var ymax=opts.ymax!==undefined?opts.ymax:Math.ceil(Math.max.apply(null,allVals)*1.08);
+  drawGrid(ctx,pl,pr,pt,pb,ymin,ymax,5);
+  ctx.fillStyle='#57606a'; ctx.font='10px system-ui'; ctx.textAlign='center';
+  labels.forEach(function(lbl,i){var x=pl+(pr-pl)*i/(labels.length-1||1); ctx.fillText(lbl,x,pb+16)});
+  ctx.beginPath(); ctx.strokeStyle='#d0d7de'; ctx.lineWidth=1; ctx.moveTo(pl,pb); ctx.lineTo(pr,pb); ctx.stroke();
+  datasets.forEach(function(ds){
+    var pts=[]; var n=ds.data.length;
+    ds.data.forEach(function(v,i){if(v!==null) pts.push({x:pl+(pr-pl)*i/(n-1||1),y:pb-(v-ymin)/(ymax-ymin)*(pb-pt),i:i})});
+    if(ds.fill&&pts.length>1){
+      ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0].x,pb);
+      pts.forEach(function(p){ctx.lineTo(p.x,p.y)}); ctx.lineTo(pts[pts.length-1].x,pb);
+      ctx.closePath(); ctx.fillStyle=ds.fill; ctx.fill(); ctx.restore();
+    }
+    if(pts.length>1){
+      ctx.save(); ctx.beginPath(); ctx.strokeStyle=ds.color||C.blue; ctx.lineWidth=ds.lw||2;
+      if(ds.dash) ctx.setLineDash(ds.dash);
+      pts.forEach(function(p,i){i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)});
+      ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    }
+    pts.forEach(function(p){
+      ctx.beginPath(); ctx.arc(p.x,p.y,3.5,0,Math.PI*2);
+      ctx.fillStyle=ds.color||C.blue; ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    });
+  });
+  if(opts.legend){
+    var lx=pl,ly=14;
+    datasets.forEach(function(ds,i){
+      ctx.fillStyle=ds.color; ctx.fillRect(lx,ly-9,10,9);
+      ctx.fillStyle='#1f2328'; ctx.font='10px system-ui'; ctx.textAlign='left';
+      ctx.fillText(ds.label||'',lx+13,ly); lx+=ctx.measureText((ds.label||'')).width+28;
+    });
+  }
+}
+
+function hBarChart(id,labels,values,opts){
+  var ctx=setupCanvas(id); if(!ctx) return;
+  opts=opts||{};
+  var W=ctx.W,H=ctx.H,pl=130,pr=W-50,pt=16,pb=H-10;
+  ctx.clearRect(0,0,W,H);
+  var vmax=opts.max||Math.ceil(Math.max.apply(null,values)*1.1);
+  var step=(pb-pt)/labels.length;
+  var bh=Math.max(5,Math.min(16,step*0.55));
+  labels.forEach(function(lbl,i){
+    var y=pt+i*step+step/2-bh/2;
+    ctx.fillStyle='#374151'; ctx.font='10px system-ui'; ctx.textAlign='right';
+    ctx.fillText(lbl.length>17?lbl.slice(0,16)+'…':lbl,pl-5,y+bh/2+3);
+    var bw=(values[i]/vmax)*(pr-pl);
+    var col=opts.colors?opts.colors[i]:(values[i]>=(opts.avg||0)?C.blue:C.red);
+    ctx.fillStyle=col; ctx.fillRect(pl,y,bw,bh);
+    ctx.fillStyle='#374151'; ctx.font='10px system-ui'; ctx.textAlign='left';
+    ctx.fillText(values[i].toFixed(1),pl+bw+3,y+bh/2+3);
+  });
+  if(opts.avg){
+    var ax=pl+(opts.avg/vmax)*(pr-pl);
+    ctx.beginPath(); ctx.strokeStyle='#e67e22'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+    ctx.moveTo(ax,pt); ctx.lineTo(ax,pb); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#e67e22'; ctx.font='9px system-ui'; ctx.textAlign='center'; ctx.fillText('Avg',ax,pt-2);
+  }
+}
+
+function vBarChart(id,labels,datasets,opts){
+  var ctx=setupCanvas(id); if(!ctx) return;
+  opts=opts||{};
+  var W=ctx.W,H=ctx.H,pl=42,pr=W-10,pt=28,pb=H-40;
+  ctx.clearRect(0,0,W,H);
+  var allVals=[0]; datasets.forEach(function(d){allVals=allVals.concat(d.data)});
+  var ymax=opts.max||Math.ceil(Math.max.apply(null,allVals)*1.1);
+  var ymin=opts.ymin||0;
+  drawGrid(ctx,pl,pr,pt,pb,ymin,ymax,5);
+  var n=labels.length,nd=datasets.length;
+  var grpW=(pr-pl)/n;
+  var bw=Math.min(32,grpW*0.8/nd);
+  datasets.forEach(function(ds,di){
+    labels.forEach(function(lbl,li){
+      var x=pl+li*grpW+(grpW-nd*bw)/2+di*bw;
+      var v=ds.data[li];
+      var bh=(v-ymin)/(ymax-ymin)*(pb-pt);
+      ctx.fillStyle=ds.color||PAL[di]; ctx.fillRect(x,pb-bh,bw-1,bh);
+    });
+  });
+  ctx.fillStyle='#57606a'; ctx.font='10px system-ui'; ctx.textAlign='center';
+  labels.forEach(function(lbl,i){ctx.fillText(lbl,pl+(i+0.5)*grpW,pb+14)});
+  if(nd>1){
+    var lx=pl,ly=14;
+    datasets.forEach(function(ds,i){
+      ctx.fillStyle=ds.color||PAL[i]; ctx.fillRect(lx,ly-9,10,9);
+      ctx.fillStyle='#1f2328'; ctx.font='10px system-ui'; ctx.textAlign='left';
+      ctx.fillText(ds.label||'',lx+13,ly); lx+=ctx.measureText(ds.label||'').width+28;
+    });
+  }
+}
+
+function pieChart(id,labels,values,colors){
+  var ctx=setupCanvas(id); if(!ctx) return;
+  var W=ctx.W,H=ctx.H;
+  ctx.clearRect(0,0,W,H);
+  var cx=W/2-30,cy=H/2+10,r=Math.min(W,H)*0.33;
+  var total=values.reduce(function(a,b){return a+b},0);
+  var angle=-Math.PI/2;
+  values.forEach(function(v,i){
+    var slice=2*Math.PI*v/total;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,angle,angle+slice);
+    ctx.closePath(); ctx.fillStyle=colors[i]; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+    var mid=angle+slice/2,lx=cx+Math.cos(mid)*r*0.65,ly=cy+Math.sin(mid)*r*0.65;
+    if(v/total>0.05){
+      ctx.fillStyle='#fff'; ctx.font='bold 11px system-ui'; ctx.textAlign='center';
+      ctx.fillText(Math.round(v/total*100)+'%',lx,ly+4);
+    }
+    angle+=slice;
+  });
+  var lx=cx+r+16,ly=cy-labels.length*14/2;
+  labels.forEach(function(lbl,i){
+    ctx.fillStyle=colors[i]; ctx.fillRect(lx,ly+i*18,12,12);
+    ctx.fillStyle='#374151'; ctx.font='11px system-ui'; ctx.textAlign='left';
+    ctx.fillText(lbl+' ('+values[i]+')',lx+16,ly+i*18+10);
+  });
+}
+
+function buildProgressBars(cid,labels,values,maxVal){
+  var c=el(cid); if(!c) return; var html='';
+  labels.forEach(function(lbl,i){
+    var pct=Math.min(100,values[i]/maxVal*100);
+    var col=values[i]>=maxVal*0.5?C.blue2:C.orange;
+    html+='<div class="prog-row"><div class="prog-label" title="'+lbl+'">'+lbl+'</div>'
+      +'<div class="prog-track"><div class="prog-fill" style="width:'+pct+'%;background:'+col+'"></div></div>'
+      +'<div class="prog-val">'+values[i].toFixed(1)+'%</div></div>';
+  });
+  c.innerHTML=html;
+}
+
+window.addEventListener('load',function(){
+  // Chart 1a
+  lineChart('c1a',[2021,2022,2023,2024,2025,'2026P','2027P','2028P'],[
+    {data:[41.59,47.52,53.45,59.68,65.85,null,null,null],color:C.blue,lw:2.5,label:'Actual Score',fill:'rgba(46,111,173,0.1)'},
+    {data:[null,null,null,null,65.85,71.82,77.89,83.96],color:C.red,lw:2,dash:[6,4],label:'Predicted'}
+  ],{legend:true,ymin:35,ymax:90});
+
+  // Chart 1b
+  lineChart('c1b',[2021,2022,2023,2024,2025],[
+    {data:[41.30,47.14,53.61,61.85,68.86],color:C.blue2,lw:2,label:'Helpline Awareness%'},
+    {data:[46.87,52.64,58.72,65.34,70.27],color:C.green,lw:2,label:'Street Lighting%'},
+    {data:[25.12,33.10,40.82,47.27,55.35],color:C.orange,lw:2,label:'CCTV%'},
+    {data:[51.51,56.84,63.29,68.50,75.75],color:C.purple,lw:2,label:'Complaint Res.%'}
+  ],{legend:true,ymin:20,ymax:82});
+
+  // Chart 2a
+  var sN=['Bihar','W.Bengal','A.Pradesh','Punjab','H.Pradesh','Kerala','Jharkhand','Maharashtra','Haryana','Rajasthan','UP','Odisha','Uttarakhand','Assam','T.Nadu','Chhattisg.','Karnataka','Gujarat','Telangana','MP'];
+  var sV=[57.70,55.88,54.84,54.76,54.30,54.26,54.26,54.22,53.94,53.86,53.60,53.46,53.44,53.22,52.94,52.94,52.24,51.38,51.18,49.96];
+  var sAvg=sV.reduce(function(a,b){return a+b})/sV.length;
+  hBarChart('c2a',sN,sV,{avg:sAvg,colors:sV.map(function(v){return v>=sAvg?C.blue:C.red})});
+
+  // Chart 2b
+  vBarChart('c2b',['Bihar','W.Ben','A.Prd','Punjab','H.Prd','Kerala','MP'],[
+    {data:[57.70,55.88,54.84,54.76,54.30,54.26,49.96],color:C.blue,label:'Safety Score'},
+    {data:[56.74,60.20,56.46,62.52,59.76,61.34,49.12],color:C.green,label:'Satisfaction%'},
+    {data:[64.56,62.16,55.46,69.36,56.32,68.96,62.00],color:C.orange,label:'Complaint Res.%'}
+  ],{max:85});
+
+  // Chart 3a
+  vBarChart('c3a',[2021,2022,2023,2024,2025],[
+    {data:[25.12,33.10,40.82,47.27,55.35],color:C.blue,label:'CCTV%'},
+    {data:[46.87,52.64,58.72,65.34,70.27],color:C.green,label:'Lighting%'},
+    {data:[44.08,50.66,56.86,64.98,71.75],color:C.orange,label:'Emergency%'},
+    {data:[37.78,44.69,50.94,57.16,63.41],color:C.purple,label:'Transport%'}
+  ],{max:85});
+
+  // Chart 3b
+  pieChart('c3b',['Moderate (14)','Insufficient (4)','Sufficient (2)'],[14,4,2],[C.orange,C.red,C.green]);
+
+  // CCTV progress
+  buildProgressBars('cctv-progress',
+    ['Uttar Pradesh','Bihar','Haryana','Punjab','Uttarakhand','Chhattisgarh','Kerala','Jharkhand','Madhya Pradesh','Karnataka','Odisha','Tamil Nadu','Himachal Pradesh','Rajasthan','Gujarat','West Bengal','Telangana','Assam','Maharashtra','Andhra Pradesh'],
+    [53.00,51.58,50.98,48.38,47.82,46.90,45.78,41.24,40.10,39.98,39.84,39.04,38.48,36.76,33.36,32.22,31.14,30.88,29.88,29.28],70);
+
+  // Chart 4a
+  vBarChart('c4a',['Urban','Semi-Urban','Rural'],[
+    {data:[42.25,40.48,37.93],color:C.blue,label:'CCTV%'},
+    {data:[58.20,59.27,58.85],color:C.green,label:'Lighting%'},
+    {data:[55.88,48.43,47.63],color:C.orange,label:'Transport%'},
+    {data:[55.38,61.31,56.54],color:C.purple,label:'Satisfaction%'}
+  ],{max:75});
+
+  // Chart 4b
+  lineChart('c4b',[2021,2022,2023,2024,2025],[
+    {data:[42.23,47.89,54.23,60.13,66.03],color:C.blue,lw:2.5,label:'Urban'},
+    {data:[41.86,47.80,53.59,60.00,66.50],color:C.blue2,lw:2,label:'Semi-Urban'},
+    {data:[40.52,46.77,52.40,58.78,64.90],color:C.orange,lw:2,label:'Rural'}
+  ],{legend:true,ymin:35,ymax:72});
+
+  // Chart 5a
+  pieChart('c5a',['Highly Satisfied','Moderate','Dissatisfied'],[24,66,10],[C.green,C.orange,C.red]);
+
+  // Chart 5b
+  vBarChart('c5b',[2021,2022,2023,2024,2025],[
+    {data:[0,0,10,45,65],color:C.green,label:'Highly Satisfied%'},
+    {data:[60,90,90,55,35],color:C.orange,label:'Moderate%'},
+    {data:[40,10,0,0,0],color:C.red,label:'Dissatisfied%'}
+  ],{max:100});
+
+  // Chart 5c
+  lineChart('c5c',[2021,2022,2023,2024,2025],[
+    {data:[48.08,52.69,57.02,63.06,68.17],color:C.blue2,lw:2.5,label:'Avg Satisfaction',fill:'rgba(46,111,173,0.1)'}
+  ],{ymin:40,ymax:75});
+
+  // Chart 5d
+  hBarChart('c5d',
+    ['Karnataka','Uttarakhand','Telangana','Rajasthan','Punjab','Kerala','Maharashtra','Tamil Nadu','West Bengal','H.Pradesh','Assam','Bihar','A.Pradesh','Gujarat','Jharkhand','Odisha','Haryana','UP','Chhattisg.','MP'],
+    [67.92,66.88,63.62,62.74,62.52,61.34,61.10,60.68,60.20,59.76,59.76,56.74,56.46,53.38,51.88,51.82,50.96,49.66,49.50,49.12],
+    {avg:57.8,colors:[67.92,66.88,63.62,62.74,62.52,61.34,61.10,60.68,60.20,59.76,59.76,56.74,56.46,53.38,51.88,51.82,50.96,49.66,49.50,49.12].map(function(v){return v>=57.8?C.green:C.orange})});
+
+  // Chart 6a — dual axis
+  (function(){
+    var ctx=setupCanvas('c6a'); if(!ctx) return;
+    var W=ctx.W,H=ctx.H,pl=48,pr=W-52,pt=28,pb=H-40;
+    ctx.clearRect(0,0,W,H);
+    var yrs=[2021,2022,2023,2024,2025];
+    var res=[51.51,56.84,63.29,68.50,75.75];
+    var rsp=[36.73,34.50,31.86,29.62,27.14];
+    var ymxR=85,ymnR=45,ymxT=42,ymnT=24;
+    for(var i=0;i<=5;i++){
+      var yy=pt+(pb-pt)*i/5;
+      ctx.beginPath(); ctx.strokeStyle='#e5e7eb'; ctx.lineWidth=1; ctx.moveTo(pl,yy); ctx.lineTo(pr,yy); ctx.stroke();
+      ctx.fillStyle=C.blue2; ctx.font='9px system-ui'; ctx.textAlign='right';
+      ctx.fillText((ymxR-(ymxR-ymnR)*i/5).toFixed(0)+'%',pl-3,yy+3);
+      ctx.fillStyle=C.red; ctx.textAlign='left';
+      ctx.fillText((ymxT-(ymxT-ymnT)*i/5).toFixed(0)+'m',pr+3,yy+3);
+    }
+    var bww=(pr-pl)/yrs.length*0.45;
+    res.forEach(function(v,i){
+      var x=pl+(i+0.5)*(pr-pl)/yrs.length-bww/2;
+      var bh=(v-ymnR)/(ymxR-ymnR)*(pb-pt);
+      ctx.fillStyle='rgba(46,111,173,0.72)'; ctx.fillRect(x,pb-bh,bww,bh);
+      ctx.fillStyle='#fff'; ctx.font='9px system-ui'; ctx.textAlign='center'; ctx.fillText(v.toFixed(0),x+bww/2,pb-bh-3);
+    });
+    ctx.beginPath(); ctx.strokeStyle=C.red; ctx.lineWidth=2.5;
+    rsp.forEach(function(v,i){
+      var x=pl+(i+0.5)*(pr-pl)/yrs.length;
+      var y=pb-(v-ymnT)/(ymxT-ymnT)*(pb-pt);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }); ctx.stroke();
+    rsp.forEach(function(v,i){
+      var x=pl+(i+0.5)*(pr-pl)/yrs.length;
+      var y=pb-(v-ymnT)/(ymxT-ymnT)*(pb-pt);
+      ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fillStyle=C.red; ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle=C.red; ctx.font='9px system-ui'; ctx.textAlign='center'; ctx.fillText(v.toFixed(1),x,y-6);
+    });
+    yrs.forEach(function(y,i){
+      var x=pl+(i+0.5)*(pr-pl)/yrs.length;
+      ctx.fillStyle='#57606a'; ctx.font='10px system-ui'; ctx.textAlign='center'; ctx.fillText(y,x,pb+16);
+    });
+    ctx.fillStyle=C.blue2; ctx.fillRect(pl,10,12,10);
+    ctx.fillStyle='#374151'; ctx.font='10px system-ui'; ctx.textAlign='left'; ctx.fillText('Complaint Res.%',pl+15,20);
+    ctx.fillStyle=C.red; ctx.fillRect(pl+145,10,12,10); ctx.fillText('Response (min)',pl+160,20);
+  })();
+
+  // Chart 6b
+  hBarChart('c6b',
+    ['Odisha','W.Bengal','H.Pradesh','Gujarat','Bihar','A.Pradesh','Jharkhand','T.Nadu','Maharashtra','Rajasthan','MP','Telangana','Chhattisg.','Uttarakhand','Assam','Kerala','Haryana','Karnataka','UP','Punjab'],
+    [18.40,22.06,24.88,25.64,26.00,28.38,28.50,29.86,30.30,30.98,31.16,34.30,34.58,35.58,37.08,37.90,38.92,40.44,40.88,43.60],
+    {avg:31.97,colors:[18.40,22.06,24.88,25.64,26.00,28.38,28.50,29.86,30.30,30.98,31.16,34.30,34.58,35.58,37.08,37.90,38.92,40.44,40.88,43.60].map(function(v){return v<=25?C.green:v<=35?C.orange:C.red})});
+});
+
+function applyFilters(){
+  var year=el('f-year').value, state=el('f-state').value, area=el('f-area').value;
+  var rows=document.querySelectorAll('#state-table tr');
+  rows.forEach(function(row,i){
+    if(i===0){row.style.display='';return;}
+    var td=row.querySelectorAll('td');
+    if(!td.length){return;}
+    var rowState=td[1]?td[1].textContent.trim():'';
+    row.style.display=(state==='all'||rowState===state)?'':'none';
+  });
+  var bar=document.querySelector('.filter-bar'), prev=bar.querySelector('.filter-msg');
+  if(prev) prev.remove();
+  var parts=[]; if(year!=='all') parts.push('Year: '+year); if(state!=='all') parts.push('State: '+state); if(area!=='all') parts.push('Area: '+area);
+  if(parts.length){
+    var sp=document.createElement('span'); sp.className='filter-msg';
+    sp.style.cssText='font-size:11px;color:#2e6fad;font-weight:600;margin-left:8px';
+    sp.textContent='Active filters: '+parts.join(' | '); bar.appendChild(sp);
+  }
+}
+
+function resetFilters(){
+  el('f-year').value='all'; el('f-state').value='all'; el('f-area').value='all'; applyFilters();
+}
+</script>
+</body>
+</html>
+
